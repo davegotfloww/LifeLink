@@ -408,7 +408,12 @@
     a.setAttribute('aria-label', 'Home');
     a.innerHTML = `<svg class="icon-house" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3l9 7h-3v7a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-7H3l9-7z"/></svg>`;
 
-    headerNav.appendChild(a);
+    const ctaGroup = headerNav.querySelector('.nav-cta');
+    if (ctaGroup) {
+      ctaGroup.parentNode.insertBefore(a, ctaGroup);
+    } else {
+      headerNav.appendChild(a);
+    }
   }
 
   function createThemeToggleButton() {
@@ -417,7 +422,15 @@
     button.className = 'btn btn-line nav-theme-toggle';
     button.dataset.themeToggle = 'true';
     button.setAttribute('aria-label', 'Toggle theme');
-    button.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">☼</span><span class="theme-toggle-label">Light</span>';
+    button.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">' +
+      '<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/>' +
+      '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg>' +
+      '<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '</svg>' +
+      '</span>';
     return button;
   }
 
@@ -431,10 +444,7 @@
     toggles.forEach((toggle) => {
       toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
       toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-      const label = toggle.querySelector('.theme-toggle-label');
-      if (label) label.textContent = isDark ? 'Dark' : 'Light';
-      const icon = toggle.querySelector('.theme-toggle-icon');
-      if (icon) icon.textContent = isDark ? '☾' : '☼';
+      toggle.setAttribute('aria-pressed', String(isDark));
     });
 
     localStorage.setItem('lifelinkTheme', selected);
@@ -459,7 +469,7 @@
 
       const ctaGroup = headerNav.querySelector('.nav-cta');
       if (ctaGroup) {
-        ctaGroup.insertBefore(toggle, ctaGroup.firstChild);
+        ctaGroup.appendChild(toggle);
       } else {
         headerNav.appendChild(toggle);
       }

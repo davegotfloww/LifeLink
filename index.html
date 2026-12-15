@@ -436,6 +436,57 @@
         </div>
       </section>
 
+      <!-- DEMAND MAP -->
+      <section id="demand" class="demand-section">
+        <div class="wrap">
+          <div class="section-head">
+            <div class="eyebrow on-ink">Nationwide demand map</div>
+            <h2>See where the need is, the moment it is real.</h2>
+            <p>
+              LifeLink's map is ready for live requests from hospitals and
+              registered donors across Ghana.
+            </p>
+          </div>
+
+          <div class="demand-panel">
+            <div class="demand-panel-bar" aria-hidden="true">
+              <span>Ghana · 16 regions</span>
+              <span>LifeLink network</span>
+            </div>
+            <div class="ghana-map" data-ghana-map>
+              <div class="ghana-map-canvas" data-map-canvas></div>
+              <aside class="ghana-map-side">
+                <div class="ghana-empty" data-map-empty>
+                  <span class="ghana-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="22" cy="22" r="21" stroke="rgba(232,167,175,0.28)" />
+                      <path
+                        d="M5 22H15L18 12L24 34L27.5 22H39"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <h3>Monitoring Blood Demand Across Ghana</h3>
+                  <p>
+                    Blood request activity will appear here as hospitals and
+                    registered donors connect to the LifeLink network.
+                  </p>
+                  <ul class="ghana-empty-list" aria-hidden="true">
+                    <li>Request locations</li>
+                    <li>Blood groups needed</li>
+                    <li>Hospital details</li>
+                  </ul>
+                </div>
+                <div class="ghana-panels" data-map-panels hidden></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- CTA BANNER -->
       <section class="cta-banner">
         <div class="wrap">
@@ -506,6 +557,8 @@
         </div>
       </div>
     </footer>
+    <script src="ghana-map-data.js"></script>
+    <script src="ghana-map.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
