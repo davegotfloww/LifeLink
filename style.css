@@ -2310,14 +2310,54 @@ footer {
   aspect-ratio: 4 / 3.1;
   background: transparent;
 }
+/* Eased fade masks: fully transparent at every outer edge, smooth curve to full opacity. */
+.hero-figure,
+.page-figure {
+  --figure-fade-x: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.02) 6%,
+    rgba(0, 0, 0, 0.08) 12%,
+    rgba(0, 0, 0, 0.19) 18%,
+    rgba(0, 0, 0, 0.34) 24%,
+    rgba(0, 0, 0, 0.52) 30%,
+    rgba(0, 0, 0, 0.7) 36%,
+    rgba(0, 0, 0, 0.87) 42%,
+    #000 48%,
+    #000 88%,
+    rgba(0, 0, 0, 0.86) 91%,
+    rgba(0, 0, 0, 0.6) 94%,
+    rgba(0, 0, 0, 0.28) 97%,
+    rgba(0, 0, 0, 0.04) 99.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  --figure-fade-y: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.04) 2%,
+    rgba(0, 0, 0, 0.2) 5%,
+    rgba(0, 0, 0, 0.52) 9%,
+    rgba(0, 0, 0, 0.82) 13%,
+    rgba(0, 0, 0, 0.97) 16%,
+    #000 19%,
+    #000 80%,
+    rgba(0, 0, 0, 0.95) 84%,
+    rgba(0, 0, 0, 0.78) 88%,
+    rgba(0, 0, 0, 0.48) 92%,
+    rgba(0, 0, 0, 0.18) 96%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
 .hero-figure img,
 .page-figure img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 46%);
-  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 46%);
+  -webkit-mask-image: var(--figure-fade-x), var(--figure-fade-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--figure-fade-x), var(--figure-fade-y);
+  mask-composite: intersect;
 }
 .hero-figure::after,
 .page-figure::after {
@@ -2326,6 +2366,10 @@ footer {
   inset: 0;
   background: linear-gradient(180deg, rgba(17, 20, 27, 0) 52%, rgba(13, 15, 21, 0.55));
   pointer-events: none;
+  -webkit-mask-image: var(--figure-fade-x), var(--figure-fade-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--figure-fade-x), var(--figure-fade-y);
+  mask-composite: intersect;
 }
 .hero-figure figcaption,
 .page-figure figcaption {
@@ -2368,8 +2412,68 @@ footer {
   height: 190px;
   object-fit: cover;
   display: block;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.2) 3%,
+      rgba(0, 0, 0, 0.6) 6%,
+      rgba(0, 0, 0, 0.9) 9%,
+      #000 12%,
+      #000 58%,
+      rgba(0, 0, 0, 0.94) 64%,
+      rgba(0, 0, 0, 0.8) 71%,
+      rgba(0, 0, 0, 0.6) 78%,
+      rgba(0, 0, 0, 0.4) 85%,
+      rgba(0, 0, 0, 0.22) 91%,
+      rgba(0, 0, 0, 0.09) 96%,
+      rgba(0, 0, 0, 0) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.25) 3%,
+      rgba(0, 0, 0, 0.68) 6%,
+      rgba(0, 0, 0, 0.94) 8.5%,
+      #000 11%,
+      #000 89%,
+      rgba(0, 0, 0, 0.94) 91.5%,
+      rgba(0, 0, 0, 0.68) 94%,
+      rgba(0, 0, 0, 0.25) 97%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.2) 3%,
+      rgba(0, 0, 0, 0.6) 6%,
+      rgba(0, 0, 0, 0.9) 9%,
+      #000 12%,
+      #000 58%,
+      rgba(0, 0, 0, 0.94) 64%,
+      rgba(0, 0, 0, 0.8) 71%,
+      rgba(0, 0, 0, 0.6) 78%,
+      rgba(0, 0, 0, 0.4) 85%,
+      rgba(0, 0, 0, 0.22) 91%,
+      rgba(0, 0, 0, 0.09) 96%,
+      rgba(0, 0, 0, 0) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.25) 3%,
+      rgba(0, 0, 0, 0.68) 6%,
+      rgba(0, 0, 0, 0.94) 8.5%,
+      #000 11%,
+      #000 89%,
+      rgba(0, 0, 0, 0.94) 91.5%,
+      rgba(0, 0, 0, 0.68) 94%,
+      rgba(0, 0, 0, 0.25) 97%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  mask-composite: intersect;
 }
 .dashboard-primary-card .card-figure img,
 .dashboard-side-card .card-figure img {
@@ -2409,11 +2513,6 @@ body[data-theme="dark"] .media-band .page-figure figcaption {
   .hero-figure,
   .page-figure {
     aspect-ratio: 16 / 10;
-  }
-  .hero-figure img,
-  .page-figure img {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.4) 12%, #000 34%);
-    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.4) 12%, #000 34%);
   }
   .media-band .page-figure {
     aspect-ratio: 16 / 9;
