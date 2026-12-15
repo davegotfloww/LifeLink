@@ -2406,73 +2406,44 @@ footer {
 .card-figure {
   margin: 0 0 14px;
   background: transparent;
+  --card-fade-y: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.2) 3%,
+    rgba(0, 0, 0, 0.6) 6%,
+    rgba(0, 0, 0, 0.9) 9%,
+    #000 12%,
+    #000 58%,
+    rgba(0, 0, 0, 0.94) 64%,
+    rgba(0, 0, 0, 0.8) 71%,
+    rgba(0, 0, 0, 0.6) 78%,
+    rgba(0, 0, 0, 0.4) 85%,
+    rgba(0, 0, 0, 0.22) 91%,
+    rgba(0, 0, 0, 0.09) 96%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  --card-fade-x: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.25) 3%,
+    rgba(0, 0, 0, 0.68) 6%,
+    rgba(0, 0, 0, 0.94) 8.5%,
+    #000 11%,
+    #000 89%,
+    rgba(0, 0, 0, 0.94) 91.5%,
+    rgba(0, 0, 0, 0.68) 94%,
+    rgba(0, 0, 0, 0.25) 97%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 .card-figure img {
   width: 100%;
   height: 190px;
   object-fit: cover;
   display: block;
-  -webkit-mask-image:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 0%,
-      rgba(0, 0, 0, 0.2) 3%,
-      rgba(0, 0, 0, 0.6) 6%,
-      rgba(0, 0, 0, 0.9) 9%,
-      #000 12%,
-      #000 58%,
-      rgba(0, 0, 0, 0.94) 64%,
-      rgba(0, 0, 0, 0.8) 71%,
-      rgba(0, 0, 0, 0.6) 78%,
-      rgba(0, 0, 0, 0.4) 85%,
-      rgba(0, 0, 0, 0.22) 91%,
-      rgba(0, 0, 0, 0.09) 96%,
-      rgba(0, 0, 0, 0) 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0) 0%,
-      rgba(0, 0, 0, 0.25) 3%,
-      rgba(0, 0, 0, 0.68) 6%,
-      rgba(0, 0, 0, 0.94) 8.5%,
-      #000 11%,
-      #000 89%,
-      rgba(0, 0, 0, 0.94) 91.5%,
-      rgba(0, 0, 0, 0.68) 94%,
-      rgba(0, 0, 0, 0.25) 97%,
-      rgba(0, 0, 0, 0) 100%
-    );
+  -webkit-mask-image: var(--card-fade-y), var(--card-fade-x);
   -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 0%,
-      rgba(0, 0, 0, 0.2) 3%,
-      rgba(0, 0, 0, 0.6) 6%,
-      rgba(0, 0, 0, 0.9) 9%,
-      #000 12%,
-      #000 58%,
-      rgba(0, 0, 0, 0.94) 64%,
-      rgba(0, 0, 0, 0.8) 71%,
-      rgba(0, 0, 0, 0.6) 78%,
-      rgba(0, 0, 0, 0.4) 85%,
-      rgba(0, 0, 0, 0.22) 91%,
-      rgba(0, 0, 0, 0.09) 96%,
-      rgba(0, 0, 0, 0) 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0) 0%,
-      rgba(0, 0, 0, 0.25) 3%,
-      rgba(0, 0, 0, 0.68) 6%,
-      rgba(0, 0, 0, 0.94) 8.5%,
-      #000 11%,
-      #000 89%,
-      rgba(0, 0, 0, 0.94) 91.5%,
-      rgba(0, 0, 0, 0.68) 94%,
-      rgba(0, 0, 0, 0.25) 97%,
-      rgba(0, 0, 0, 0) 100%
-    );
+  mask-image: var(--card-fade-y), var(--card-fade-x);
   mask-composite: intersect;
 }
 .dashboard-primary-card .card-figure img,
@@ -2513,6 +2484,60 @@ body[data-theme="dark"] .media-band .page-figure figcaption {
   .hero-figure,
   .page-figure {
     aspect-ratio: 16 / 10;
+    --figure-fade-x: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.05) 4%,
+      rgba(0, 0, 0, 0.2) 9%,
+      rgba(0, 0, 0, 0.46) 14%,
+      rgba(0, 0, 0, 0.74) 19%,
+      rgba(0, 0, 0, 0.94) 23%,
+      #000 27%,
+      #000 92%,
+      rgba(0, 0, 0, 0.7) 95.5%,
+      rgba(0, 0, 0, 0.28) 98%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    --figure-fade-y: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.1) 2%,
+      rgba(0, 0, 0, 0.48) 5%,
+      rgba(0, 0, 0, 0.88) 8%,
+      #000 10%,
+      #000 89%,
+      rgba(0, 0, 0, 0.86) 92%,
+      rgba(0, 0, 0, 0.56) 95%,
+      rgba(0, 0, 0, 0.22) 98%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+  .card-figure {
+    --card-fade-y: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.35) 2%,
+      rgba(0, 0, 0, 0.82) 4%,
+      #000 6%,
+      #000 62%,
+      rgba(0, 0, 0, 0.92) 69%,
+      rgba(0, 0, 0, 0.72) 77%,
+      rgba(0, 0, 0, 0.46) 85%,
+      rgba(0, 0, 0, 0.22) 92%,
+      rgba(0, 0, 0, 0.06) 97%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    --card-fade-x: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.35) 2%,
+      rgba(0, 0, 0, 0.84) 4%,
+      #000 6%,
+      #000 94%,
+      rgba(0, 0, 0, 0.84) 96%,
+      rgba(0, 0, 0, 0.35) 98%,
+      rgba(0, 0, 0, 0) 100%
+    );
   }
   .media-band .page-figure {
     aspect-ratio: 16 / 9;
