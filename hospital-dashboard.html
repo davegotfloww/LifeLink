@@ -9,7 +9,7 @@
   </head>
   <body>
     <header>
-      <nav class="wrap">
+      <nav class="wrap simple-nav">
         <a href="/" class="logo">
           <svg
             class="pulse-mark"
@@ -103,6 +103,7 @@
         </div>
       </div>
     </main>
+    <script src="script.js"></script>
     <script>
       (function () {
         const STORAGE_KEY = "lifelinkRequests";
@@ -314,7 +315,7 @@
           const message = document.getElementById("request-msg");
           if (!message) return;
           message.textContent = text;
-          message.style.color = type === "error" ? "#a8192a" : "#211a1e";
+          message.style.color = type === "error" ? "var(--crimson)" : "var(--ink-text)";
         }
 
         async function loadRequests() {

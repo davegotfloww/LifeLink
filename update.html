@@ -8,7 +8,7 @@
   </head>
   <body>
     <header>
-      <nav class="wrap">
+      <nav class="wrap simple-nav">
         <a href="/" class="logo">LifeLink</a>
         <div class="nav-cta">
           <a href="dashboard.html" class="btn btn-line">Back to dashboard</a>
@@ -18,7 +18,7 @@
 
     <main>
       <section class="page-shell">
-        <div class="wrap" style="display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start;">
+        <div class="wrap update-layout">
           <nav id="update-scroll-nav" style="position:sticky;top:120px;align-self:start;">
             <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;">
               <li><a href="#section-personal" class="scroll-nav-link">Personal</a></li>
@@ -110,19 +110,19 @@
 
         const sess = getStoredSession();
         if (sess) {
-          form.name.value = sess.name || '';
-          form.email.value = sess.email || '';
-          form.role.value = sess.role || 'donor';
-          form.location.value = sess.location || '';
-          form.bloodType.value = sess.bloodType || '';
-          form.hospitalName.value = sess.hospitalName || '';
-          toggleFullFields(form.role.value);
+          form.elements.name.value = sess.name || '';
+          form.elements.email.value = sess.email || '';
+          form.elements.role.value = sess.role || 'donor';
+          form.elements.location.value = sess.location || '';
+          form.elements.bloodType.value = sess.bloodType || '';
+          form.elements.hospitalName.value = sess.hospitalName || '';
+          toggleFullFields(form.elements.role.value);
           // support level
           const supportSel = form.querySelector('select[name="supportLevel"]');
           if (supportSel) supportSel.value = sess.supportLevel || 'ready';
         }
 
-        form.role.addEventListener('change', (e) => toggleFullFields(e.target.value));
+        form.elements.role.addEventListener('change', (e) => toggleFullFields(e.target.value));
 
         form.addEventListener('submit', (e) => {
           e.preventDefault();

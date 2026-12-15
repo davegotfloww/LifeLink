@@ -61,6 +61,16 @@ function persist() {
 }
 
 app.use(bodyParser.json({ limit: "2mb" }));
+
+// Never serve the data store or server source as static files.
+app.use((req, res, next) => {
+  const blocked = ["/data.json", "/server.js", "/package.json", "/package-lock.json"];
+  if (blocked.includes(req.path.toLowerCase())) {
+    return res.status(404).send("Not found");
+  }
+  return next();
+});
+
 app.use(express.static(path.join(__dirname)));
 
 function uuid() {
@@ -399,7 +409,7 @@ app.put("/api/requests/:id", (req, res) => {
     if (type !== undefined) existing.type = String(type).trim();
     if (place !== undefined) existing.place = String(place).trim();
     if (priority !== undefined) existing.priority = String(priority).trim();
-    if (tag !== undefined && existing.priority === undefined) existing.priority = String(tag).trim();
+    if (tag !== undefined && priority === undefined) existing.priority = String(tag).trim();
     if (requestedMinutes !== undefined) existing.requested_minutes = Number(requestedMinutes);
     if (contact !== undefined) existing.contact = String(contact).trim();
 
