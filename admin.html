@@ -9,7 +9,7 @@
   </head>
   <body>
     <header>
-      <nav class="wrap">
+      <nav class="wrap simple-nav">
         <a href="/" class="logo">LifeLink</a>
         <div class="nav-cta">
           <a href="/" class="btn btn-line home-btn">Home</a>
@@ -52,104 +52,111 @@
             </div>
             <div class="admin-note-content">
               This interface is a simple demo. It sends the admin key over HTTPS when used in production.
-              The default local admin key is <strong>dev-admin-key</strong> unless <strong>LIFELINK_ADMIN_KEY</strong> is set.
+              The admin key comes from <strong>LIFELINK_ADMIN_KEY</strong> on the server.
             </div>
           </aside>
         </div>
       </div>
     </main>
+    <script src="script.js"></script>
     <script>
-      function getStoredUsers() {
-        try {
-          return JSON.parse(localStorage.getItem("lifelinkUsers")) || [];
-        } catch (error) {
-          return [];
-        }
-      }
-
-      function saveStoredUsers(users) {
-        localStorage.setItem("lifelinkUsers", JSON.stringify(users));
-      }
-
-      function setMessage(message, type) {
-        const msg = document.getElementById("admin-msg");
-        msg.textContent = message;
-        msg.className = "admin-message";
-        if (type) msg.classList.add(type);
-      }
-
-      document
-        .getElementById("fetch-users")
-        .addEventListener("click", async function () {
-          const key = document.getElementById("admin-key").value.trim();
+      (function () {
+        function setMessage(message, type) {
           const msg = document.getElementById("admin-msg");
-          msg.textContent = "";
+          msg.textContent = message;
           msg.className = "admin-message";
+          if (type) msg.classList.add(type);
+        }
 
-          if (key !== "dev-admin-key") {
-            setMessage("Unauthorized", "error");
-            return;
-          }
-
-          const data = getStoredUsers();
+        function renderUsers(users, key) {
           const list = document.getElementById("users-list");
           list.innerHTML = "";
 
-          if (!data.length) {
-            list.innerHTML = '<div class="user-row"><div class="user-main"><div class="user-name"><strong>No users found</strong></div><div class="user-meta">No registered users in local storage yet.</div></div></div>';
-            setMessage("Users loaded", "success");
+          if (!users.length) {
+            list.innerHTML =
+              '<div class="user-row"><div class="user-main"><div class="user-name"><strong>No users found</strong></div><div class="user-meta">No registered users yet.</div></div></div>';
             return;
           }
 
-          data.forEach((u) => {
+          users.forEach((u) => {
             const row = document.createElement("div");
             row.className = "user-row";
+            const verified = Boolean(u.verified);
             row.innerHTML = `
               <div class="user-main">
                 <div class="user-name">
-                  <strong>${u.name}</strong>
-                  <span class="role-badge ${u.role === "hospital" ? "hospital" : "donor"}">${u.role}</span>
-                  ${u.role === "hospital" && !u.verified ? '<span class="status-badge pending">pending</span>' : ""}
-                  ${u.role === "hospital" && u.verified ? '<span class="status-badge verified">verified</span>' : ""}
+                  <strong></strong>
+                  <span class="role-badge ${u.role === "hospital" ? "hospital" : "donor"}"></span>
+                  ${u.role === "hospital" ? `<span class="status-badge ${verified ? "verified" : "pending"}">${verified ? "verified" : "pending"}</span>` : ""}
                 </div>
-                <div class="user-meta">${u.email} · ${u.location || "Location unavailable"}</div>
+                <div class="user-meta"></div>
               </div>
               <div class="admin-actions">
-                ${u.role === "hospital" ? `<button class="btn btn-line" data-user="${u.id}">${u.verified ? "Revoke verification" : "Verify hospital"}</button>` : ""}
+                ${u.role === "hospital" ? `<button class="btn btn-line" data-user="${u.id}">${verified ? "Revoke verification" : "Verify hospital"}</button>` : ""}
               </div>
             `;
+            row.querySelector(".user-name strong").textContent = u.name || "Unnamed user";
+            row.querySelector(".role-badge").textContent = u.role || "donor";
+            row.querySelector(".user-meta").textContent = `${u.email || ""} · ${u.location || "Location unavailable"}`;
             list.appendChild(row);
           });
-
-          setMessage("Users loaded", "success");
 
           list.querySelectorAll("button[data-user]").forEach((btn) => {
             btn.addEventListener("click", async () => {
               const userId = btn.getAttribute("data-user");
               const verify = btn.textContent.includes("Verify");
-              const users = getStoredUsers();
-              const user = users.find((u) => u.id === userId);
-              if (user) {
-                user.verified = verify;
-                saveStoredUsers(users);
+              try {
+                const response = await fetch("/api/admin/verify-user", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ key, userId, verify }),
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(payload.error || "Request failed");
+
                 setMessage("Updated", "success");
-                btn.textContent = user.verified ? "Revoke verification" : "Verify hospital";
+                btn.textContent = verify ? "Revoke verification" : "Verify hospital";
                 const row = btn.closest(".user-row");
                 const status = row.querySelector(".status-badge");
                 if (status) {
-                  status.textContent = user.verified ? "verified" : "pending";
-                  status.classList.toggle("verified", user.verified);
-                  status.classList.toggle("pending", !user.verified);
-                } else if (user.verified) {
+                  status.textContent = verify ? "verified" : "pending";
+                  status.classList.toggle("verified", verify);
+                  status.classList.toggle("pending", !verify);
+                } else if (verify) {
                   const badge = document.createElement("span");
                   badge.className = "status-badge verified";
                   badge.textContent = "verified";
                   row.querySelector(".user-name").appendChild(badge);
                 }
+              } catch (error) {
+                setMessage(error.message || "Could not update user", "error");
               }
             });
           });
-        });
+        }
+
+        document
+          .getElementById("fetch-users")
+          .addEventListener("click", async function () {
+            const key = document.getElementById("admin-key").value.trim();
+            setMessage("");
+
+            if (!key) {
+              setMessage("Enter the admin key.", "error");
+              return;
+            }
+
+            try {
+              const response = await fetch(`/api/admin/users?key=${encodeURIComponent(key)}`);
+              const payload = await response.json().catch(() => ({}));
+              if (!response.ok) throw new Error(payload.error || "Request failed");
+              renderUsers(Array.isArray(payload.users) ? payload.users : [], key);
+              setMessage("Users loaded", "success");
+            } catch (error) {
+              setMessage(error.message || "Could not load users", "error");
+            }
+          });
+      })();
     </script>
   </body>
 </html>

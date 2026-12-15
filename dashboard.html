@@ -38,6 +38,14 @@
         <div class="nav-cta">
           <a id="dashboard-signout-btn" href="auth.html" class="btn btn-line">Log out</a>
         </div>
+        <button id="hero-access-toggle" type="button" class="hero-access-toggle" aria-label="Show quick actions" aria-controls="hero-action-menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="3" cy="9" r="1.6" />
+            <circle cx="9" cy="9" r="1.6" />
+            <circle cx="15" cy="9" r="1.6" />
+          </svg>
+        </button>
+        <div id="hero-action-menu" class="hero-action-menu" hidden aria-hidden="true"></div>
       </nav>
     </header>
 
@@ -67,6 +75,15 @@
             </div>
 
             <div class="page-card dashboard-side-card">
+              <figure class="card-figure">
+                <img
+                  src="images/donor-checkup.jpg"
+                  alt="A donor has their blood pressure checked before donating."
+                  width="1400"
+                  height="933"
+                  loading="lazy"
+                />
+              </figure>
               <span class="page-badge">Quick actions</span>
               <h3>Keep the network moving</h3>
               <ul class="page-list">

@@ -3,13 +3,11 @@ const bodyParser = require("body-parser");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const sqlite3 = require("sqlite3").verbose();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_KEY = process.env.LIFELINK_ADMIN_KEY || "dev-admin-key";
 const DATA_FILE = path.join(__dirname, "data.json");
-const DB_PATH = path.join(__dirname, "lifelink.db");
 
 const BLOOD_COMPATIBILITY = {
   "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
@@ -22,15 +20,57 @@ const BLOOD_COMPATIBILITY = {
   "AB+": ["AB+"],
 };
 
-const db = new sqlite3.Database(DB_PATH, (error) => {
-  if (error) {
-    console.error("Failed to open LifeLink database:", error.message);
-    process.exit(1);
+/* --------------------------------------------------------------------------
+   Simple JSON-file store. It keeps the same data shape the API always used,
+   so the frontend and the API responses do not change.
+   -------------------------------------------------------------------------- */
+function normalizeUser(user = {}) {
+  return {
+    ...user,
+    blood_type: user.blood_type || user.bloodType || "",
+    hospital_name: user.hospital_name || user.hospitalName || "",
+    support_level: user.support_level || user.supportLevel || "ready",
+    pass_salt: user.pass_salt || user.passSalt || "",
+    pass_hash: user.pass_hash || user.passHash || "",
+    created_at: user.created_at || user.createdAt || new Date().toISOString(),
+    updated_at: user.updated_at || user.updatedAt || user.created_at || new Date().toISOString(),
+  };
+}
+
+function readStore() {
+  const store = { users: [], requests: [], notifications: [] };
+  if (!fs.existsSync(DATA_FILE)) return store;
+
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+    store.users = (Array.isArray(parsed.users) ? parsed.users : []).map(normalizeUser);
+    store.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
+    store.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+  } catch (error) {
+    console.warn("Could not read data.json, starting with an empty store:", error.message);
   }
-  initializeDatabase();
-});
+  return store;
+}
+
+const store = readStore();
+
+function persist() {
+  const tmp = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
+  fs.renameSync(tmp, DATA_FILE);
+}
 
 app.use(bodyParser.json({ limit: "2mb" }));
+
+// Never serve the data store or server source as static files.
+app.use((req, res, next) => {
+  const blocked = ["/data.json", "/server.js", "/package.json", "/package-lock.json"];
+  if (blocked.includes(req.path.toLowerCase())) {
+    return res.status(404).send("Not found");
+  }
+  return next();
+});
+
 app.use(express.static(path.join(__dirname)));
 
 function uuid() {
@@ -143,168 +183,28 @@ function serializeNotification(notification) {
   };
 }
 
-function dbRun(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function onRun(error) {
-      if (error) return reject(error);
-      resolve({ id: this.lastID, changes: this.changes, lastID: this.lastID });
-    });
-  });
+function findUserByEmail(email) {
+  return store.users.find((user) => String(user.email || "").toLowerCase() === String(email || "").toLowerCase()) || null;
 }
 
-function dbGet(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (error, row) => {
-      if (error) return reject(error);
-      resolve(row || null);
-    });
-  });
+function findUserById(id) {
+  return store.users.find((user) => String(user.id) === String(id)) || null;
 }
 
-function dbAll(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (error, rows) => {
-      if (error) return reject(error);
-      resolve(rows || []);
-    });
-  });
+function findRequestById(id) {
+  return store.requests.find((request) => String(request.id) === String(id)) || null;
 }
 
-async function initializeDatabase() {
-  await dbRun(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      role TEXT NOT NULL,
-      location TEXT,
-      blood_type TEXT,
-      hospital_name TEXT,
-      contact TEXT,
-      verified INTEGER DEFAULT 0,
-      support_level TEXT DEFAULT 'ready',
-      pass_salt TEXT,
-      pass_hash TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `);
-
-  await dbRun(`
-    CREATE TABLE IF NOT EXISTS requests (
-      id TEXT PRIMARY KEY,
-      type TEXT NOT NULL,
-      place TEXT NOT NULL,
-      priority TEXT DEFAULT 'Urgent',
-      requested_minutes INTEGER DEFAULT 0,
-      status TEXT DEFAULT 'open',
-      hospital_id TEXT,
-      hospital_name TEXT,
-      hospital_location TEXT,
-      contact TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `);
-
-  await dbRun(`
-    CREATE TABLE IF NOT EXISTS notifications (
-      id TEXT PRIMARY KEY,
-      donor_id TEXT NOT NULL,
-      request_id TEXT NOT NULL,
-      message TEXT NOT NULL,
-      priority TEXT DEFAULT 'Urgent',
-      location TEXT,
-      urgency_score INTEGER DEFAULT 0,
-      match_score INTEGER DEFAULT 0,
-      status TEXT DEFAULT 'pending',
-      created_at TEXT NOT NULL,
-      sent_at TEXT,
-      read_at TEXT,
-      FOREIGN KEY(donor_id) REFERENCES users(id),
-      FOREIGN KEY(request_id) REFERENCES requests(id)
-    )
-  `);
-
-  await importLegacyData();
-}
-
-async function importLegacyData() {
-  if (!fs.existsSync(DATA_FILE)) return;
-
-  try {
-    const raw = fs.readFileSync(DATA_FILE, "utf8");
-    const legacy = JSON.parse(raw);
-    const users = Array.isArray(legacy.users) ? legacy.users : [];
-    const requests = Array.isArray(legacy.requests) ? legacy.requests : [];
-
-    for (const user of users) {
-      if (!user || !user.email) continue;
-
-      const existing = await dbGet("SELECT id FROM users WHERE email = ?", [String(user.email).toLowerCase()]);
-      if (existing) continue;
-
-      await dbRun(
-        `INSERT INTO users (id, name, email, role, location, blood_type, hospital_name, contact, verified, support_level, pass_salt, pass_hash, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          user.id || uuid(),
-          user.name || "",
-          String(user.email || "").toLowerCase(),
-          user.role || "donor",
-          user.location || "",
-          user.bloodType || user.blood_type || "",
-          user.hospitalName || user.hospital_name || "",
-          user.contact || "",
-          user.verified ? 1 : 0,
-          user.supportLevel || "ready",
-          user.passSalt || "",
-          user.passHash || "",
-          user.createdAt || new Date().toISOString(),
-          user.updatedAt || user.createdAt || new Date().toISOString(),
-        ],
-      );
-    }
-
-    for (const request of requests) {
-      if (!request || !request.id) continue;
-      const existing = await dbGet("SELECT id FROM requests WHERE id = ?", [request.id]);
-      if (existing) continue;
-
-      await dbRun(
-        `INSERT INTO requests (id, type, place, priority, requested_minutes, status, hospital_id, hospital_name, hospital_location, contact, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          request.id,
-          request.type || "O-",
-          request.place || "",
-          request.priority || request.tag || "Urgent",
-          Number(request.requestedMinutes || request.requested_minutes || 0),
-          request.status || "open",
-          request.hospitalId || null,
-          request.hospitalName || null,
-          request.hospitalLocation || request.hospital_location || "",
-          request.contact || "",
-          request.createdAt || new Date().toISOString(),
-          request.updatedAt || request.createdAt || new Date().toISOString(),
-        ],
-      );
-    }
-  } catch (error) {
-    console.warn("Legacy data import skipped:", error.message);
-  }
-}
-
-async function buildNotificationMessage(donor, request, score) {
+function buildNotificationMessage(donor, request, score) {
   const urgency = String(request.priority || request.tag || "Urgent").toLowerCase();
   const locationLabel = request.place || donor.location || "your area";
   return `Urgent ${request.type || "blood"} request in ${locationLabel}. Match score ${score}/100 and urgency is ${urgency}. Please respond if available.`;
 }
 
-async function notifyEligibleDonors(request) {
-  const donors = await dbAll(
-    "SELECT * FROM users WHERE role = 'donor' AND (support_level IS NULL OR support_level != 'unavailable') ORDER BY created_at DESC",
-  );
+function notifyEligibleDonors(request) {
+  const donors = store.users
+    .filter((user) => user.role === "donor" && (user.support_level || "ready") !== "unavailable")
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   const matches = [];
 
@@ -312,28 +212,25 @@ async function notifyEligibleDonors(request) {
     const score = calculateMatchScore(donor, request);
     if (score < 55) continue;
 
-    const message = await buildNotificationMessage(donor, request, score);
-    const notificationId = uuid();
+    const message = buildNotificationMessage(donor, request, score);
+    const notification = {
+      id: uuid(),
+      donor_id: donor.id,
+      request_id: request.id,
+      message,
+      priority: request.priority || request.tag || "Urgent",
+      location: request.place,
+      urgency_score: Math.round(requestUrgencyScore(request.priority || request.tag || "urgent") * 100),
+      match_score: score,
+      status: "pending",
+      created_at: new Date().toISOString(),
+      sent_at: new Date().toISOString(),
+      read_at: null,
+    };
 
-    await dbRun(
-      `INSERT INTO notifications (id, donor_id, request_id, message, priority, location, urgency_score, match_score, status, created_at, sent_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
-      [
-        notificationId,
-        donor.id,
-        request.id,
-        message,
-        request.priority || request.tag || "Urgent",
-        request.place,
-        Math.round(requestUrgencyScore(request.priority || request.tag || "urgent") * 100),
-        score,
-        new Date().toISOString(),
-        new Date().toISOString(),
-      ],
-    );
-
+    store.notifications.unshift(notification);
     matches.push({
-      id: notificationId,
+      id: notification.id,
       donorId: donor.id,
       requestId: request.id,
       message,
@@ -346,10 +243,10 @@ async function notifyEligibleDonors(request) {
 }
 
 app.get("/api/ping", (req, res) => {
-  res.json({ ok: true, db: "sqlite" });
+  res.json({ ok: true, db: "json" });
 });
 
-app.post("/api/signup", async (req, res) => {
+app.post("/api/signup", (req, res) => {
   try {
     const { name, email, password, role, location, bloodType, hospitalName, contact, supportLevel } = req.body || {};
 
@@ -358,12 +255,12 @@ app.post("/api/signup", async (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const existing = await dbGet("SELECT id FROM users WHERE email = ?", [normalizedEmail]);
-    if (existing) {
+    if (findUserByEmail(normalizedEmail)) {
       return res.status(409).json({ error: "Account exists" });
     }
 
     const { salt, hash } = hashPassword(password);
+    const timestamp = new Date().toISOString();
     const user = {
       id: `${role}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
       name: String(name).trim(),
@@ -377,30 +274,12 @@ app.post("/api/signup", async (req, res) => {
       support_level: supportLevel || "ready",
       pass_salt: salt,
       pass_hash: hash,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: timestamp,
+      updated_at: timestamp,
     };
 
-    await dbRun(
-      `INSERT INTO users (id, name, email, role, location, blood_type, hospital_name, contact, verified, support_level, pass_salt, pass_hash, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        user.id,
-        user.name,
-        user.email,
-        user.role,
-        user.location,
-        user.blood_type,
-        user.hospital_name,
-        user.contact,
-        user.verified,
-        user.support_level,
-        user.pass_salt,
-        user.pass_hash,
-        user.created_at,
-        user.updated_at,
-      ],
-    );
+    store.users.unshift(user);
+    persist();
 
     return res.json({ user: safeUser(user) });
   } catch (error) {
@@ -409,15 +288,14 @@ app.post("/api/signup", async (req, res) => {
   }
 });
 
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", (req, res) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) {
       return res.status(400).json({ error: "Missing credentials" });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const user = await dbGet("SELECT * FROM users WHERE email = ?", [normalizedEmail]);
+    const user = findUserByEmail(String(email).trim().toLowerCase());
     if (!user) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
@@ -427,52 +305,49 @@ app.post("/api/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    const safeUserRecord = safeUser(user);
-    return res.json({ user: safeUserRecord });
+    return res.json({ user: safeUser(user) });
   } catch (error) {
     console.error("login route failed:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 });
 
-app.get("/api/users", async (req, res) => {
+app.get("/api/users", (req, res) => {
   try {
-    const rows = await dbAll("SELECT * FROM users ORDER BY created_at DESC");
-    res.json({ users: rows.map((user) => safeUser(user)) });
+    const users = [...store.users].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    res.json({ users: users.map((user) => safeUser(user)) });
   } catch (error) {
     console.error("user listing failed:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
-app.get("/api/requests", async (req, res) => {
+app.get("/api/requests", (req, res) => {
   try {
-    let sql = "SELECT * FROM requests WHERE 1 = 1";
-    const params = [];
+    let requests = [...store.requests];
 
     if (req.query.status) {
-      sql += " AND LOWER(status) = LOWER(?)";
-      params.push(String(req.query.status));
+      const status = String(req.query.status).toLowerCase();
+      requests = requests.filter((request) => String(request.status || "open").toLowerCase() === status);
     }
 
     if (req.query.type) {
-      sql += " AND LOWER(type) LIKE LOWER(?)";
-      params.push(`%${String(req.query.type)}%`);
+      const type = String(req.query.type).toLowerCase();
+      requests = requests.filter((request) => String(request.type || "").toLowerCase().includes(type));
     }
 
     if (req.query.place) {
-      sql += " AND LOWER(place) LIKE LOWER(?)";
-      params.push(`%${String(req.query.place)}%`);
+      const place = String(req.query.place).toLowerCase();
+      requests = requests.filter((request) => String(request.place || "").toLowerCase().includes(place));
     }
 
     if (req.query.hospitalId) {
-      sql += " AND hospital_id = ?";
-      params.push(String(req.query.hospitalId));
+      requests = requests.filter(
+        (request) => String(request.hospital_id ?? request.hospitalId ?? "") === String(req.query.hospitalId),
+      );
     }
 
-    sql += " ORDER BY created_at DESC";
-
-    const requests = await dbAll(sql, params);
+    requests.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     res.json({ requests: requests.map(serializeRequest) });
   } catch (error) {
     console.error("request listing failed:", error);
@@ -480,7 +355,7 @@ app.get("/api/requests", async (req, res) => {
   }
 });
 
-app.post("/api/requests", async (req, res) => {
+app.post("/api/requests", (req, res) => {
   try {
     const { type, place, priority, tag, requestedMinutes, hospitalId, contact, hospitalName } = req.body || {};
 
@@ -488,14 +363,11 @@ app.post("/api/requests", async (req, res) => {
       return res.status(400).json({ error: "Missing request fields" });
     }
 
-    const hospital = hospitalId
-      ? await dbGet("SELECT * FROM users WHERE id = ? AND role = 'hospital'", [String(hospitalId)])
-      : null;
+    const hospital = hospitalId ? findUserById(hospitalId) : null;
 
-    const requestId = uuid();
     const timestamp = new Date().toISOString();
     const request = {
-      id: requestId,
+      id: uuid(),
       type: String(type).trim(),
       place: String(place).trim(),
       priority: String(priority || tag || "Urgent").trim(),
@@ -509,26 +381,10 @@ app.post("/api/requests", async (req, res) => {
       updated_at: timestamp,
     };
 
-    await dbRun(
-      `INSERT INTO requests (id, type, place, priority, requested_minutes, status, hospital_id, hospital_name, hospital_location, contact, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        request.id,
-        request.type,
-        request.place,
-        request.priority,
-        request.requested_minutes,
-        request.status,
-        request.hospital_id,
-        request.hospital_name,
-        request.hospital_location,
-        request.contact,
-        request.created_at,
-        request.updated_at,
-      ],
-    );
+    store.requests.unshift(request);
+    const notifications = notifyEligibleDonors(request);
+    persist();
 
-    const notifications = await notifyEligibleDonors(request);
     return res.json({ request: serializeRequest(request), notificationsSent: notifications.length });
   } catch (error) {
     console.error("request creation failed:", error);
@@ -536,7 +392,7 @@ app.post("/api/requests", async (req, res) => {
   }
 });
 
-app.put("/api/requests/:id", async (req, res) => {
+app.put("/api/requests/:id", (req, res) => {
   try {
     const { id } = req.params || {};
     const { type, place, priority, tag, requestedMinutes, status, contact } = req.body || {};
@@ -545,7 +401,7 @@ app.put("/api/requests/:id", async (req, res) => {
       return res.status(400).json({ error: "Missing request id" });
     }
 
-    const existing = await dbGet("SELECT * FROM requests WHERE id = ?", [id]);
+    const existing = findRequestById(id);
     if (!existing) {
       return res.status(404).json({ error: "Request not found" });
     }
@@ -553,7 +409,7 @@ app.put("/api/requests/:id", async (req, res) => {
     if (type !== undefined) existing.type = String(type).trim();
     if (place !== undefined) existing.place = String(place).trim();
     if (priority !== undefined) existing.priority = String(priority).trim();
-    if (tag !== undefined && existing.priority === undefined) existing.priority = String(tag).trim();
+    if (tag !== undefined && priority === undefined) existing.priority = String(tag).trim();
     if (requestedMinutes !== undefined) existing.requested_minutes = Number(requestedMinutes);
     if (contact !== undefined) existing.contact = String(contact).trim();
 
@@ -567,13 +423,7 @@ app.put("/api/requests/:id", async (req, res) => {
     }
 
     existing.updated_at = new Date().toISOString();
-
-    await dbRun(
-      `UPDATE requests
-       SET type = ?, place = ?, priority = ?, requested_minutes = ?, status = ?, contact = ?, updated_at = ?
-       WHERE id = ?`,
-      [existing.type, existing.place, existing.priority, existing.requested_minutes, existing.status, existing.contact, existing.updated_at, id],
-    );
+    persist();
 
     return res.json({ request: serializeRequest(existing) });
   } catch (error) {
@@ -582,34 +432,31 @@ app.put("/api/requests/:id", async (req, res) => {
   }
 });
 
-app.get("/api/matches", async (req, res) => {
+app.get("/api/matches", (req, res) => {
   try {
     const donorId = req.query.donorId || req.query.userId;
     if (!donorId) {
       return res.status(400).json({ error: "Missing donorId" });
     }
 
-    const donor = await dbGet("SELECT * FROM users WHERE id = ? AND role = 'donor'", [String(donorId)]);
-    if (!donor) {
+    const donor = findUserById(donorId);
+    if (!donor || donor.role !== "donor") {
       return res.status(404).json({ error: "Donor not found" });
     }
 
-    const requests = await dbAll("SELECT * FROM requests WHERE status = 'open' ORDER BY created_at DESC");
-    const matches = requests
-      .map((request) => ({
-        request,
-        matchScore: calculateMatchScore(donor, request),
-      }))
+    const matches = store.requests
+      .filter((request) => String(request.status || "open").toLowerCase() === "open")
+      .map((request) => ({ request, matchScore: calculateMatchScore(donor, request) }))
       .filter((entry) => entry.matchScore >= 55)
       .sort((a, b) => b.matchScore - a.matchScore)
       .map(({ request, matchScore }) => ({
         id: request.id,
         type: request.type,
         place: request.place,
-        priority: request.priority,
-        requestedMinutes: request.requested_minutes,
-        hospitalName: request.hospital_name,
-        hospitalLocation: request.hospital_location,
+        priority: request.priority || request.tag || "Urgent",
+        requestedMinutes: request.requested_minutes ?? request.requestedMinutes ?? 0,
+        hospitalName: request.hospital_name ?? request.hospitalName ?? null,
+        hospitalLocation: request.hospital_location ?? request.hospitalLocation ?? "",
         matchScore,
       }));
 
@@ -620,25 +467,22 @@ app.get("/api/matches", async (req, res) => {
   }
 });
 
-app.get("/api/notifications", async (req, res) => {
+app.get("/api/notifications", (req, res) => {
   try {
     const userId = req.query.userId || req.query.donorId;
-    let sql = "SELECT * FROM notifications WHERE 1 = 1";
-    const params = [];
+    let notifications = [...store.notifications];
 
     if (userId) {
-      sql += " AND donor_id = ?";
-      params.push(String(userId));
+      notifications = notifications.filter(
+        (notification) => String(notification.donor_id ?? notification.donorId ?? "") === String(userId),
+      );
     }
 
     if (req.query.status) {
-      sql += " AND status = ?";
-      params.push(String(req.query.status));
+      notifications = notifications.filter((notification) => notification.status === String(req.query.status));
     }
 
-    sql += " ORDER BY created_at DESC";
-
-    const notifications = await dbAll(sql, params);
+    notifications.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     return res.json({ notifications: notifications.map(serializeNotification) });
   } catch (error) {
     console.error("notification lookup failed:", error);
@@ -646,14 +490,17 @@ app.get("/api/notifications", async (req, res) => {
   }
 });
 
-app.put("/api/notifications/:id/read", async (req, res) => {
+app.put("/api/notifications/:id/read", (req, res) => {
   try {
     const id = req.params.id;
-    const row = await dbGet("SELECT * FROM notifications WHERE id = ?", [id]);
+    const row = store.notifications.find((notification) => String(notification.id) === String(id));
     if (!row) return res.status(404).json({ error: "Notification not found" });
 
     const readAt = new Date().toISOString();
-    await dbRun("UPDATE notifications SET status = 'read', read_at = ? WHERE id = ?", [readAt, id]);
+    row.status = "read";
+    row.read_at = readAt;
+    persist();
+
     return res.json({ notification: { ...row, status: "read", read_at: readAt } });
   } catch (error) {
     console.error("notification update failed:", error);
@@ -661,14 +508,14 @@ app.put("/api/notifications/:id/read", async (req, res) => {
   }
 });
 
-app.get("/api/admin/users", async (req, res) => {
+app.get("/api/admin/users", (req, res) => {
   try {
     const key = req.query.key || req.headers["x-admin-key"];
     if (key !== ADMIN_KEY) {
       return res.status(401).json({ error: "unauthorized" });
     }
 
-    const users = await dbAll("SELECT * FROM users ORDER BY created_at DESC");
+    const users = [...store.users].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     res.json({ users: users.map((user) => safeUser(user)) });
   } catch (error) {
     console.error("admin lookup failed:", error);
@@ -676,7 +523,7 @@ app.get("/api/admin/users", async (req, res) => {
   }
 });
 
-app.post("/api/admin/verify-user", async (req, res) => {
+app.post("/api/admin/verify-user", (req, res) => {
   try {
     const { userId, verify } = req.body || {};
     const key = req.body.key || req.headers["x-admin-key"];
@@ -689,16 +536,16 @@ app.post("/api/admin/verify-user", async (req, res) => {
       return res.status(400).json({ error: "missing userId" });
     }
 
-    const user = await dbGet("SELECT * FROM users WHERE id = ?", [String(userId)]);
+    const user = findUserById(userId);
     if (!user) {
       return res.status(404).json({ error: "user not found" });
     }
 
-    const verified = !!verify ? 1 : 0;
-    await dbRun("UPDATE users SET verified = ?, updated_at = ? WHERE id = ?", [verified, new Date().toISOString(), userId]);
+    user.verified = verify ? 1 : 0;
+    user.updated_at = new Date().toISOString();
+    persist();
 
-    const updatedUser = { ...user, verified, updated_at: new Date().toISOString() };
-    return res.json({ user: safeUser(updatedUser) });
+    return res.json({ user: safeUser(user) });
   } catch (error) {
     console.error("admin verify failed:", error);
     return res.status(500).json({ error: "Internal server error" });

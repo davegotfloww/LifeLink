@@ -427,34 +427,6 @@
     document.body.setAttribute('data-theme', selected);
     document.documentElement.setAttribute('data-theme', selected);
 
-    document.querySelectorAll('.step, .link-section, .pair, .pair-side, .pair-meta, .section-head h2, .section-head p, .step h3, .step p, .step .index, .pair-side .who, .pair-side p.quote').forEach((el) => {
-      if (el.matches('.step')) {
-        el.style.background = isDark
-          ? 'linear-gradient(180deg, rgba(18, 25, 32, 0.96), rgba(24, 32, 40, 0.98))'
-          : '';
-        el.style.borderColor = isDark ? 'rgba(237, 243, 247, 0.14)' : '';
-        el.style.boxShadow = isDark ? '0 18px 36px rgba(2, 6, 10, 0.26)' : '';
-      }
-      if (el.matches('.link-section')) {
-        el.style.background = isDark ? 'rgba(10, 15, 20, 0.88)' : '';
-      }
-      if (el.matches('.pair')) {
-        el.style.borderBottomColor = isDark ? 'rgba(237, 243, 247, 0.12)' : '';
-      }
-      if (el.matches('.pair-side .who')) {
-        el.style.color = isDark ? 'rgba(210, 222, 233, 0.74)' : '';
-      }
-      if (el.matches('.pair-side p.quote, .step h3, .step .index, .section-head h2')) {
-        el.style.color = isDark ? '#edf3f7' : '';
-      }
-      if (el.matches('.step p, .pair-side p.quote, .pair-meta')) {
-        el.style.color = isDark ? 'rgba(210, 222, 233, 0.74)' : '';
-      }
-      if (el.matches('.section-head p')) {
-        el.style.color = isDark ? 'rgba(210, 222, 233, 0.74)' : '';
-      }
-    });
-
     const toggles = document.querySelectorAll('[data-theme-toggle]');
     toggles.forEach((toggle) => {
       toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
@@ -839,13 +811,14 @@
     function populateForm() {
       const sess = getStoredSession();
       if (!sess) return;
-      form.name.value = sess.name || '';
-      form.email.value = sess.email || '';
-      form.role.value = sess.role || 'donor';
-      form.location.value = sess.location || '';
-      form.bloodType.value = sess.bloodType || '';
-      form.hospitalName.value = sess.hospitalName || '';
-      toggleRoleFields(form.role.value);
+      const fields = form.elements;
+      fields.name.value = sess.name || '';
+      fields.email.value = sess.email || '';
+      fields.role.value = sess.role || 'donor';
+      fields.location.value = sess.location || '';
+      fields.bloodType.value = sess.bloodType || '';
+      fields.hospitalName.value = sess.hospitalName || '';
+      toggleRoleFields(fields.role.value);
       // support level
       const supportSel = form.querySelector('select[name="supportLevel"]');
       if (supportSel) supportSel.value = sess.supportLevel || 'ready';
@@ -873,7 +846,7 @@
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setModalOpen(false); });
 
-    form.role.addEventListener('change', (e) => toggleRoleFields(e.target.value));
+    form.elements.role.addEventListener('change', (e) => toggleRoleFields(e.target.value));
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
