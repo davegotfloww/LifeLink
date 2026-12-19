@@ -2348,28 +2348,33 @@ footer {
     rgba(0, 0, 0, 0) 100%
   );
 }
+/* One mask layer per element: the wrapper carries the side fade, the image and
+   the overlay carry the top/bottom fade. Nested masks intersect on their own,
+   so no mask-composite is needed. This keeps images visible on iOS Safari. */
+.figure-media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-mask-image: var(--figure-fade-x);
+  mask-image: var(--figure-fade-x);
+}
 .hero-figure img,
 .page-figure img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  -webkit-mask-image: var(--figure-fade-x), var(--figure-fade-y);
-  -webkit-mask-composite: source-in;
-  mask-image: var(--figure-fade-x), var(--figure-fade-y);
-  mask-composite: intersect;
+  -webkit-mask-image: var(--figure-fade-y);
+  mask-image: var(--figure-fade-y);
 }
-.hero-figure::after,
-.page-figure::after {
+.figure-media::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgba(17, 20, 27, 0) 52%, rgba(13, 15, 21, 0.55));
   pointer-events: none;
-  -webkit-mask-image: var(--figure-fade-x), var(--figure-fade-y);
-  -webkit-mask-composite: source-in;
-  mask-image: var(--figure-fade-x), var(--figure-fade-y);
-  mask-composite: intersect;
+  -webkit-mask-image: var(--figure-fade-y);
+  mask-image: var(--figure-fade-y);
 }
 .hero-figure figcaption,
 .page-figure figcaption {
@@ -2406,6 +2411,8 @@ footer {
 .card-figure {
   margin: 0 0 14px;
   background: transparent;
+  -webkit-mask-image: var(--card-fade-x);
+  mask-image: var(--card-fade-x);
   --card-fade-y: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0%,
@@ -2441,10 +2448,8 @@ footer {
   height: 190px;
   object-fit: cover;
   display: block;
-  -webkit-mask-image: var(--card-fade-y), var(--card-fade-x);
-  -webkit-mask-composite: source-in;
-  mask-image: var(--card-fade-y), var(--card-fade-x);
-  mask-composite: intersect;
+  -webkit-mask-image: var(--card-fade-y);
+  mask-image: var(--card-fade-y);
 }
 .dashboard-primary-card .card-figure img,
 .dashboard-side-card .card-figure img {
@@ -2459,7 +2464,7 @@ footer {
   border-color: rgba(29, 27, 34, 0.08);
   box-shadow: var(--shadow-card);
 }
-.media-band .page-figure::after {
+.media-band .figure-media::after {
   display: none;
 }
 .media-band .page-figure figcaption {
