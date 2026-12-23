@@ -4,10 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>LifeLink — Hospital dashboard</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   </head>
-  <body>
+  <body class="app-shell">
     <header>
       <nav class="wrap simple-nav">
         <a href="/" class="logo">
@@ -42,13 +46,31 @@
     </header>
     <main class="page-shell">
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head app-head">
           <div class="eyebrow">Hospital dashboard</div>
-          <h2>Post an urgent blood request</h2>
+          <h2 id="hospital-title">Post an urgent blood request</h2>
           <p>
-            Use this form to alert registered donors to an immediate need. For
-            demo, this sends data to the local backend.
+            Post a need and alert registered donors. Your open requests show up
+            here and on the urgent needs page.
           </p>
+        </div>
+
+        <div class="app-stats" role="list" aria-live="polite">
+          <div class="app-stat" role="listitem">
+            <span class="app-stat-label">Open requests</span>
+            <strong class="app-stat-value" id="hospital-open-count">0</strong>
+            <span class="app-stat-sub">Live right now</span>
+          </div>
+          <div class="app-stat" role="listitem">
+            <span class="app-stat-label">Hospital</span>
+            <strong class="app-stat-value is-long" id="hospital-name-stat">—</strong>
+            <span class="app-stat-sub">Verified partner</span>
+          </div>
+          <div class="app-stat" role="listitem">
+            <span class="app-stat-label">Location</span>
+            <strong class="app-stat-value is-long" id="hospital-location-stat">—</strong>
+            <span class="app-stat-sub">Match area</span>
+          </div>
         </div>
 
         <div class="page-grid">
@@ -113,6 +135,29 @@
             return JSON.parse(localStorage.getItem("lifelinkCurrentUser"));
           } catch (error) {
             return null;
+          }
+        }
+
+        function esc(value) {
+          return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+
+        function updateHospitalStats(requests) {
+          const session = getStoredSession();
+          const openCount = requests.filter(function (req) {
+            return String(req.status || "open").toLowerCase() === "open";
+          }).length;
+          const countEl = document.getElementById("hospital-open-count");
+          const nameEl = document.getElementById("hospital-name-stat");
+          const locationEl = document.getElementById("hospital-location-stat");
+          if (countEl) countEl.textContent = String(openCount);
+          if (nameEl) {
+            nameEl.textContent = session ? session.hospitalName || session.name || "Your hospital" : "—";
+          }
+          if (locationEl) {
+            locationEl.textContent = session ? session.location || "—" : "—";
           }
         }
 
@@ -234,32 +279,32 @@
           list.innerHTML = "";
 
           if (!requests.length) {
-            list.innerHTML = `<p class="muted">No requests posted yet.</p>`;
+            list.innerHTML = `<p class="app-empty">No requests posted yet. Use the form to post your first urgent need.</p>`;
             return;
           }
 
           requests.forEach((req) => {
-            const card = document.createElement("div");
-            card.className = "request-card";
-            const status = req.status || "open";
+            const card = document.createElement("article");
+            card.className = "app-request-card";
+            const status = String(req.status || "open").toLowerCase();
             const tag = req.priority || req.tag || "Urgent";
+            const badgeClass = status === "fulfilled" ? "is-fulfilled" : status === "cancelled" ? "is-cancelled" : "";
             card.innerHTML = `
-              <div>
-                <div class="request-meta">
-                  <strong>${req.type || "—"}</strong>
-                  <span>${req.place || "Unknown location"}</span>
-                  <span class="status-pill ${status}">${formatStatusLabel(status)}</span>
+              <span class="app-avatar app-avatar--blood">${esc(req.type || "—")}</span>
+              <div class="app-request-main">
+                <div class="app-request-top">
+                  <strong>${esc(req.place || "Unknown location")}</strong>
+                  <span class="app-badge ${badgeClass}">${esc(formatStatusLabel(status))}</span>
                 </div>
-                <div style="margin-top: 8px; color: var(--muted); font-size: 14px;">
-                  ${req.hospitalName ? `${req.hospitalName} · ${req.hospitalLocation || "Location not set"}` : "Hospital request"}
+                <span class="app-request-sub">${esc(tag)} · requested ${Number(req.requestedMinutes) || 0} minutes ago</span>
+                <div class="app-request-hospital">
+                  <strong>${esc(req.hospitalName || "Hospital request")}</strong>
+                  <span>${esc(req.hospitalLocation || "Location not set")}</span>
                 </div>
-                <div style="margin-top: 8px; color: var(--muted); font-size: 13px;">
-                  ${tag} · requested ${req.requestedMinutes || 0} minutes ago
+                <div class="request-actions app-card-actions">
+                  <button class="btn btn-line edit-request" data-id="${esc(req.id)}" type="button">Edit</button>
+                  <button class="btn btn-solid cancel-request" data-id="${esc(req.id)}" type="button">Cancel</button>
                 </div>
-              </div>
-              <div class="request-actions">
-                <button class="btn btn-line edit-request" data-id="${req.id}" type="button">Edit</button>
-                <button class="btn btn-solid cancel-request" data-id="${req.id}" type="button">Cancel</button>
               </div>
             `;
             list.appendChild(card);
@@ -322,10 +367,12 @@
           const session = getStoredSession();
           if (!session || session.role !== "hospital") {
             renderHospitalRequests([]);
+            updateHospitalStats([]);
             return;
           }
           const requests = await fetchHospitalRequests(session.id);
           renderHospitalRequests(requests);
+          updateHospitalStats(requests);
         }
 
         document
