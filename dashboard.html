@@ -7,13 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   </head>
-  <body>
+  <body class="app-shell">
     <header>
       <nav class="wrap">
         <a href="/" class="logo">
@@ -51,30 +51,26 @@
 
     <main>
       <section class="page-hero dashboard-hero">
-        <div class="wrap">
-          <div class="eyebrow on-ink">Your LifeLink workspace</div>
-          <h1 id="dash-greeting">Welcome back</h1>
-          <p class="page-intro" id="dash-role">
-            Your account dashboard is ready.
-          </p>
-          <div class="hero-actions">
-            <a href="urgent-needs-landing.html" class="btn btn-line on-ink"
-              >View urgent needs</a
-            >
-            <a href="becomeadonor.html" class="btn btn-solid">Learn more</a>
+        <div class="wrap app-head-row">
+          <div>
+            <div class="eyebrow on-ink">Your LifeLink workspace</div>
+            <h1 id="dash-greeting">Welcome back</h1>
+            <p class="page-intro" id="dash-role">
+              Your account dashboard is ready.
+            </p>
           </div>
+          <div class="app-avatar" id="dash-avatar" aria-hidden="true">LL</div>
         </div>
       </section>
 
       <section class="page-shell">
         <div class="wrap">
           <div class="dashboard-grid">
-            <div class="page-card dashboard-primary-card">
-              <span class="page-badge">Account overview</span>
+            <div class="dashboard-primary-card">
               <div id="dash-content"></div>
             </div>
 
-            <div class="page-card dashboard-side-card">
+            <aside class="page-card dashboard-side-card">
               <figure class="card-figure">
                 <img
                   src="images/donor-checkup.jpg"
@@ -93,9 +89,10 @@
               </ul>
               <div class="dashboard-actions-stack">
                 <a href="urgent-needs-landing.html" class="btn btn-line"
-                  >See urgent needs</a>
+                  >See urgent needs</a
+                >
               </div>
-            </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -160,10 +157,138 @@
           }
         }
 
+        const dashState = { filter: "group", requests: null, donorType: "" };
+
+        function esc(value) {
+          return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+
+        function initialsOf(name) {
+          const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+          if (!parts.length) return "LL";
+          return parts
+            .slice(0, 2)
+            .map(function (part) {
+              return part[0].toUpperCase();
+            })
+            .join("");
+        }
+
+        function longClass(text) {
+          return String(text || "").length > 8 ? " is-long" : "";
+        }
+
+        function supportInfo(level) {
+          if (level === "limited") return { short: "Limited", sub: "Limited availability" };
+          if (level === "unavailable") return { short: "Off", sub: "Unavailable" };
+          return { short: "Ready", sub: "Ready to help" };
+        }
+
+        function prettyTime(minutes) {
+          const m = Math.max(0, Number(minutes) || 0);
+          if (m < 60) return m + " min ago";
+          const h = Math.floor(m / 60);
+          if (h < 24) return h + " hr" + (h === 1 ? "" : "s") + " ago";
+          const d = Math.floor(h / 24);
+          return d + " day" + (d === 1 ? "" : "s") + " ago";
+        }
+
+        function getLocalOpenRequests() {
+          try {
+            const list = JSON.parse(localStorage.getItem("lifelinkRequests")) || [];
+            return (Array.isArray(list) ? list : []).filter(function (req) {
+              return String(req.status || "open").toLowerCase() === "open";
+            });
+          } catch (error) {
+            return [];
+          }
+        }
+
+        async function fetchOpenRequests() {
+          try {
+            const response = await fetch("/api/requests?status=open", {
+              headers: { "Content-Type": "application/json" },
+            });
+            if (!response.ok) throw new Error("Request failed");
+            const data = await response.json();
+            return Array.isArray(data.requests) ? data.requests : [];
+          } catch (error) {
+            return getLocalOpenRequests();
+          }
+        }
+
+        function renderRequests() {
+          const listWrap = document.getElementById("dash-requests");
+          if (!listWrap) return;
+          const all = dashState.requests || [];
+          const type = String(dashState.donorType || "").trim().toUpperCase();
+          const list =
+            dashState.filter === "group" && type
+              ? all.filter(function (req) {
+                  return String(req.type || "").trim().toUpperCase() === type;
+                })
+              : all;
+
+          if (!list.length) {
+            const message =
+              dashState.filter === "group" && type
+                ? "No open requests for " + esc(type) + " right now. Try All types."
+                : "No open requests right now.";
+            listWrap.innerHTML = '<p class="app-empty">' + message + "</p>";
+            return;
+          }
+
+          listWrap.innerHTML = list
+            .slice(0, 8)
+            .map(function (req) {
+              const status = String(req.status || "open").toLowerCase();
+              const tag = String(req.priority || req.tag || "Urgent");
+              const urgent = status === "open" && /urgent|critical/i.test(tag);
+              const place = req.place || "Unknown location";
+              const hospital = req.hospitalName || "Partner hospital";
+              const area = req.hospitalLocation || place;
+              return (
+                '<article class="app-request-card">' +
+                '<span class="app-avatar app-avatar--blood">' +
+                esc(req.type || "—") +
+                "</span>" +
+                '<div class="app-request-main">' +
+                '<div class="app-request-top">' +
+                "<strong>" +
+                esc(place) +
+                "</strong>" +
+                (urgent ? '<span class="app-badge">' + esc(tag) + "</span>" : "") +
+                "</div>" +
+                '<span class="app-request-sub">Requested ' +
+                esc(prettyTime(req.requestedMinutes)) +
+                "</span>" +
+                '<div class="app-request-hospital">' +
+                "<strong>" +
+                esc(hospital) +
+                "</strong>" +
+                "<span>" +
+                esc(area) +
+                "</span>" +
+                "</div>" +
+                "</div>" +
+                '<a class="app-request-go" href="urgent-needs-landing.html" aria-label="View request at ' +
+                esc(hospital) +
+                '">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>' +
+                "</a>" +
+                "</article>"
+              );
+            })
+            .join("");
+        }
+
         function showDashboard() {
           const sess = getStoredSession();
           const greeting = document.getElementById("dash-greeting");
           const roleEl = document.getElementById("dash-role");
+          const avatar = document.getElementById("dash-avatar");
           const content = document.getElementById("dash-content");
           const signout = document.getElementById("dashboard-signout-btn");
 
@@ -174,6 +299,8 @@
               window.location.href = "auth.html";
             });
           }
+
+          if (avatar) avatar.textContent = sess ? initialsOf(sess.name) : "LL";
 
           if (!sess) {
             greeting.textContent = "Welcome to LifeLink";
@@ -193,48 +320,106 @@
           roleEl.textContent = `You are signed in as a ${sess.role}.`;
 
           if (sess.role === "hospital") {
+            const hospitalName = sess.hospitalName || sess.name || "Your hospital";
+            const location = sess.location || "—";
             content.innerHTML = `
-              <div class="dashboard-summary-grid">
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Hospital</span>
-                  <strong>${sess.hospitalName || "Your hospital"}</strong>
+              <div class="app-stats" role="list">
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Hospital</span>
+                  <strong class="app-stat-value${longClass(hospitalName)}">${esc(hospitalName)}</strong>
+                  <span class="app-stat-sub">Verified partner</span>
                 </div>
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Location</span>
-                  <strong>${sess.location || "—"}</strong>
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Location</span>
+                  <strong class="app-stat-value${longClass(location)}">${esc(location)}</strong>
+                  <span class="app-stat-sub">Match area</span>
                 </div>
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Account status</span>
-                  <strong>Verified partner</strong>
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Status</span>
+                  <strong class="app-stat-value">Verified</strong>
+                  <span class="app-stat-sub">Partner account</span>
                 </div>
               </div>
-              <div class="dashboard-actions-row">
-                <a href="hospital-dashboard.html" class="btn btn-solid">Manage requests</a>
-                <button id="edit-profile-btn" class="btn btn-line">Edit profile</button>
-                <a href="urgent-needs-landing.html" class="btn btn-line">Browse urgent needs</a>
+
+              <div class="app-section-head">
+                <h2>Hospital tools</h2>
+              </div>
+              <div class="app-quick-grid">
+                <a href="hospital-dashboard.html" class="app-tile-link">
+                  <strong>Manage requests</strong>
+                  <span>Post and update urgent blood requests for your patients.</span>
+                </a>
+                <a href="urgent-needs-landing.html" class="app-tile-link">
+                  <strong>Browse urgent needs</strong>
+                  <span>See open requests from partner hospitals.</span>
+                </a>
+              </div>
+
+              <div class="dashboard-actions-row app-cta-row">
+                <button id="edit-profile-btn" class="btn btn-line" type="button">Edit profile</button>
+                <a href="hospital-dashboard.html" class="btn btn-solid">Post a request</a>
               </div>
             `;
           } else {
+            const support = supportInfo(sess.supportLevel);
+            const type = String(sess.bloodType || "—").toUpperCase();
+            const location = sess.location || "—";
+            dashState.donorType = type === "—" ? "" : type;
+            dashState.filter = "group";
+            dashState.requests = null;
             content.innerHTML = `
-              <div class="dashboard-summary-grid">
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Blood type</span>
-                  <strong class="js-bloodtype">${sess.bloodType || "—"}</strong>
+              <div class="app-stats" role="list">
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Blood type</span>
+                  <strong class="app-stat-value js-bloodtype${longClass(type)}">${esc(type)}</strong>
+                  <span class="app-stat-sub">Your donor group</span>
                 </div>
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Location</span>
-                  <strong>${sess.location || "—"}</strong>
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Location</span>
+                  <strong class="app-stat-value${longClass(location)}">${esc(location)}</strong>
+                  <span class="app-stat-sub">Match area</span>
                 </div>
-                <div class="dashboard-stat-card">
-                  <span class="dashboard-label">Support level</span>
-                  <strong id="dash-support-level">${sess.supportLevel === 'limited' ? 'Limited availability' : sess.supportLevel === 'unavailable' ? 'Unavailable' : 'Ready to help'}</strong>
+                <div class="app-stat" role="listitem">
+                  <span class="app-stat-label">Support</span>
+                  <strong class="app-stat-value${longClass(support.short)}" id="dash-support-level">${esc(support.short)}</strong>
+                  <span class="app-stat-sub">${esc(support.sub)}</span>
                 </div>
               </div>
-              <div class="dashboard-actions-row">
-                <button id="edit-profile-btn" class="btn btn-solid">Update profile</button>
-                <a href="urgent-needs-landing.html" class="btn btn-line">View nearby needs</a>
+
+              <div class="app-section-head">
+                <h2>Donation requests</h2>
+                <a href="urgent-needs-landing.html" class="app-link">See all</a>
+              </div>
+              <div class="app-segment" role="tablist" aria-label="Filter donation requests">
+                <button type="button" class="app-segment-btn is-active" data-app-filter="group" role="tab" aria-selected="true">My group (${esc(type)})</button>
+                <button type="button" class="app-segment-btn" data-app-filter="all" role="tab" aria-selected="false">All types</button>
+              </div>
+              <div id="dash-requests" class="app-request-list" aria-live="polite">
+                <p class="app-empty">Loading requests…</p>
+              </div>
+
+              <div class="dashboard-actions-row app-cta-row">
+                <button id="edit-profile-btn" class="btn btn-line" type="button">Edit profile</button>
+                <a href="urgent-needs-landing.html" class="btn btn-solid">View urgent needs</a>
               </div>
             `;
+
+            content.querySelectorAll("[data-app-filter]").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                dashState.filter = btn.getAttribute("data-app-filter") || "group";
+                content.querySelectorAll("[data-app-filter]").forEach(function (other) {
+                  const active = other === btn;
+                  other.classList.toggle("is-active", active);
+                  other.setAttribute("aria-selected", String(active));
+                });
+                renderRequests();
+              });
+            });
+
+            fetchOpenRequests().then(function (requests) {
+              dashState.requests = requests;
+              renderRequests();
+            });
           }
         }
 

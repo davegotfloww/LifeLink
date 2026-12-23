@@ -323,6 +323,11 @@
       headerNav.insertBefore(island, ctaGroup);
     }
 
+    // On the dashboard the profile link opens the update (edit profile) page.
+    const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const islandHref = page === "dashboard.html" ? "update.html" : "dashboard.html";
+    const islandLabel = page === "dashboard.html" ? "Edit profile" : "Open dashboard";
+
     const currentUser = getStoredSession();
     const authNavLink = document.querySelector(
       'header .nav-links a[href="auth.html"]',
@@ -366,7 +371,6 @@
       return;
     }
 
-    const roleLabel = currentUser.role === "hospital" ? "Hospital" : "Donor";
     const initials = (currentUser.name || "A")
       .split(/\s+/)
       .filter(Boolean)
@@ -376,8 +380,7 @@
 
     island.hidden = false;
     island.innerHTML = `
-      <a href="dashboard.html" class="user-island-link">
-        <span class="user-island-badge">${roleLabel}</span>
+      <a href="${islandHref}" class="user-island-link" aria-label="${islandLabel}" title="${islandLabel}">
         <span id="user-island-initials" class="user-island-initials">${initials || "U"}</span>
       </a>
     `;
@@ -416,6 +419,62 @@
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 7b. Bottom tab bar for dashboard app pages (phone layout)          */
+  /* ------------------------------------------------------------------ */
+  function initAppTabbar() {
+    if (document.querySelector(".app-tabbar")) return;
+
+    // The bottom bar replaces the old phone menus (hamburger + floating quick menu).
+    document.querySelectorAll(".nav-toggle, #hero-access-toggle").forEach((el) => el.remove());
+    document.body.classList.add("has-tabbar");
+
+    const icons = {
+      home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>',
+      pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h4l2.5-5.5 4.5 11 2.5-5.5h5.5"/></svg>',
+      grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+      drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.2 4 5.5 6.8 5.5 10a5.5 5.5 0 0 1-11 0c0-3.2 2.3-6 5.5-10z"/></svg>',
+      link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>',
+      heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6c0 5-7 9.4-7 9.4z"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.6v.4"/></svg>',
+    };
+
+    // One fixed tab set on every page. Only the active tab changes.
+    const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const tabs = [
+      {
+        href: "/#how",
+        label: "How it works",
+        icon: icons.info,
+        active: page === "index.html" && window.location.hash === "#how",
+      },
+      { href: "link-landing.html", label: "The Link", icon: icons.link, active: page === "link-landing.html" },
+      { href: "blood-type-landing.html", label: "Blood types", icon: icons.drop, active: page === "blood-type-landing.html" },
+      { href: "urgent-needs-landing.html", label: "Urgent needs", icon: icons.pulse, active: page === "urgent-needs-landing.html" },
+      {
+        href: "dashboard.html",
+        label: "Dashboard",
+        icon: icons.grid,
+        active: page === "dashboard.html" || page === "hospital-dashboard.html",
+      },
+    ];
+
+    const bar = document.createElement("nav");
+    bar.className = "app-tabbar";
+    bar.setAttribute("aria-label", "Quick navigation");
+    bar.innerHTML = `
+      <div class="app-tabbar-pill">
+        ${tabs
+          .map(
+            (tab) =>
+              `<a href="${tab.href}" class="app-tab${tab.active ? " is-active" : ""}"${tab.active ? ' aria-current="page"' : ""} aria-label="${tab.label}" title="${tab.label}">${tab.icon}</a>`,
+          )
+          .join("")}
+      </div>
+    `;
+    document.body.appendChild(bar);
+  }
+
   function createThemeToggleButton() {
     const button = document.createElement('button');
     button.type = 'button';
@@ -434,20 +493,33 @@
     return button;
   }
 
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem('lifelinkTheme') === 'light' ? 'light' : 'dark';
+    } catch (error) {
+      return 'dark';
+    }
+  }
+
+  // Dark is the default; the bottom bar switch can turn on the light theme.
   function applyTheme(theme) {
-    const selected = theme === 'dark' ? 'dark' : 'light';
-    const isDark = selected === 'dark';
-    document.body.setAttribute('data-theme', selected);
-    document.documentElement.setAttribute('data-theme', selected);
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-theme', next);
 
     const toggles = document.querySelectorAll('[data-theme-toggle]');
     toggles.forEach((toggle) => {
-      toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
-      toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-      toggle.setAttribute('aria-pressed', String(isDark));
+      const label = next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+      toggle.setAttribute('aria-pressed', String(next === 'light'));
     });
 
-    localStorage.setItem('lifelinkTheme', selected);
+    try {
+      localStorage.setItem('lifelinkTheme', next);
+    } catch (error) {
+      // storage can be blocked; the page still switches for this visit
+    }
   }
 
   document.addEventListener('click', (event) => {
@@ -455,8 +527,7 @@
     if (!toggle) return;
     event.preventDefault();
     event.stopPropagation();
-    const nextTheme = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(nextTheme);
+    applyTheme(getSavedTheme() === 'dark' ? 'light' : 'dark');
   });
 
   function initThemeToggle() {
@@ -473,11 +544,19 @@
       } else {
         headerNav.appendChild(toggle);
       }
+
+      // Phone copy of the switch. It is a direct child of the header nav so it
+      // stays visible where the .nav-cta button groups are hidden.
+      const mobileToggle = createThemeToggleButton();
+      mobileToggle.classList.add('nav-theme-toggle-mobile');
+      if (ctaGroup) {
+        headerNav.insertBefore(mobileToggle, ctaGroup);
+      } else {
+        headerNav.appendChild(mobileToggle);
+      }
     }
 
-    const savedTheme = localStorage.getItem('lifelinkTheme');
-    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    applyTheme(savedTheme || systemTheme);
+    applyTheme(getSavedTheme());
   }
 
   async function apiRequest(url, options = {}) {
@@ -952,6 +1031,7 @@
       }
     });
     renderUserIsland();
+    initAppTabbar();
     initAuth();
     initHeroAccess();
     initProfileEditor();
