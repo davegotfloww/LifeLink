@@ -436,18 +436,12 @@
       drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.2 4 5.5 6.8 5.5 10a5.5 5.5 0 0 1-11 0c0-3.2 2.3-6 5.5-10z"/></svg>',
       link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>',
       heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6c0 5-7 9.4-7 9.4z"/></svg>',
-      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.6v.4"/></svg>',
     };
 
     // One fixed tab set on every page. Only the active tab changes.
     const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
     const tabs = [
-      {
-        href: "/#how",
-        label: "How it works",
-        icon: icons.info,
-        active: page === "index.html" && window.location.hash === "#how",
-      },
+      { href: "/", label: "Home", icon: icons.home, active: page === "index.html" },
       { href: "link-landing.html", label: "The Link", icon: icons.link, active: page === "link-landing.html" },
       { href: "blood-type-landing.html", label: "Blood types", icon: icons.drop, active: page === "blood-type-landing.html" },
       { href: "urgent-needs-landing.html", label: "Urgent needs", icon: icons.pulse, active: page === "urgent-needs-landing.html" },

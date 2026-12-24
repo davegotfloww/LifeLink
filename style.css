@@ -3599,7 +3599,11 @@ body.app-shell .scroll-nav-link:focus-visible {
   body.has-tabbar .nav-cta,
   body.has-tabbar .nav-home,
   body.has-tabbar .nav-links { display: none !important; }
-  body.has-tabbar > header nav.wrap { height: 70px; }
+  body.has-tabbar > header nav.wrap {
+    height: 70px;
+    justify-content: flex-end;
+  }
+  body.has-tabbar > header nav.wrap > .logo { margin-right: auto; }
   body.has-tabbar .dashboard-grid { grid-template-columns: 1fr; }
   .app-tabbar {
     display: flex;
@@ -3654,18 +3658,41 @@ body.app-shell .scroll-nav-link:focus-visible {
   /* hover lifts the tab out of the tray */
   .app-tab:hover,
   .app-tab:focus-visible {
-    background: rgba(255, 255, 255, 0.1);
-    color: #f4f5f7;
+    background: #ffb38a;
+    color: #2b0f05;
     transform: translateY(-14px) scale(1.04);
     z-index: 2;
-    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  }
-  .app-tab.is-active:hover,
-  .app-tab.is-active:focus-visible {
-    background: linear-gradient(135deg, var(--app-accent-hi), var(--app-accent-deep));
-    color: #fff;
+    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   .app-tab:active { transform: translateY(-6px) scale(0.96); }
+  /* touch screens have no hover: show the same fill and lift on press */
+  @media (hover: none) {
+    .app-tab:hover {
+      background: transparent;
+      color: #8e96a3;
+      transform: none;
+      z-index: auto;
+      box-shadow: none;
+    }
+    .app-tab.is-active:hover {
+      background: linear-gradient(135deg, var(--app-accent-hi), var(--app-accent-deep));
+      color: #fff;
+      box-shadow: 0 8px 16px rgba(255, 90, 54, 0.35);
+    }
+    .app-tab:active,
+    .app-tab:hover:active {
+      background: #ffb38a;
+      color: #2b0f05;
+      transform: translateY(-14px) scale(1.04);
+      z-index: 2;
+      box-shadow: 0 14px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .app-tab.is-active:active,
+    .app-tab.is-active:hover:active {
+      background: #ffb38a;
+      color: #2b0f05;
+    }
+  }
 }
 
 /* small phones: fit all five tabs at 320px */
@@ -4051,8 +4078,8 @@ body[data-theme="light"] .app-tabbar-pill {
 body[data-theme="light"] .app-tab { color: #6b6f78; }
 body[data-theme="light"] .app-tab:hover,
 body[data-theme="light"] .app-tab:focus-visible {
-  background: rgba(20, 23, 32, 0.07);
-  color: #141720;
+  background: #ffb38a;
+  color: #2b0f05;
   box-shadow: 0 14px 22px rgba(20, 13, 19, 0.22);
 }
 body[data-theme="light"] .app-tab.is-active {
@@ -4062,8 +4089,31 @@ body[data-theme="light"] .app-tab.is-active {
 }
 body[data-theme="light"] .app-tab.is-active:hover,
 body[data-theme="light"] .app-tab.is-active:focus-visible {
-  background: linear-gradient(135deg, #ff7a4d, #e8402a);
-  color: #fff;
+  background: #ffb38a;
+  color: #2b0f05;
+  box-shadow: 0 14px 22px rgba(20, 13, 19, 0.22);
+}
+@media (hover: none) {
+  body[data-theme="light"] .app-tab:hover {
+    background: transparent;
+    color: #6b6f78;
+    transform: none;
+    z-index: auto;
+    box-shadow: none;
+  }
+  body[data-theme="light"] .app-tab.is-active:hover {
+    background: linear-gradient(135deg, #ff7a4d, #e8402a);
+    color: #fff;
+    box-shadow: 0 8px 16px rgba(232, 64, 42, 0.28);
+  }
+  body[data-theme="light"] .app-tab:active,
+  body[data-theme="light"] .app-tab:hover:active,
+  body[data-theme="light"] .app-tab.is-active:active,
+  body[data-theme="light"] .app-tab.is-active:hover:active {
+    background: #ffb38a;
+    color: #2b0f05;
+    box-shadow: 0 14px 22px rgba(20, 13, 19, 0.22);
+  }
 }
 
 /* light theme: urgent list sits on a light page, so use dark ink colours */
