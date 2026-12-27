@@ -368,8 +368,10 @@
 
     const currentUser = getStoredSession();
     const authNavLink = document.querySelector("header .nav-cta a.nav-login");
-    const authCta = document.querySelector(
-      'header .nav-cta a[href="auth.html"]:not(.nav-login)',
+    // Only the "Join LifeLink" button and the login link are session links.
+    // Other auth.html buttons (Request blood, Log out) stay visible.
+    const authCtas = document.querySelectorAll(
+      'header .nav-cta a.btn-solid[href="auth.html"]',
     );
 
     const footerRequestLink = document.getElementById("footer-request-blood-link");
@@ -386,12 +388,9 @@
     if (!currentUser) {
       island.hidden = true;
       if (authNavLink) authNavLink.hidden = false;
-      if (authCta) authCta.hidden = false;
-      const joinButton = ctaGroup.querySelector(".btn-solid");
-      if (joinButton) {
-        joinButton.textContent = "Join LifeLink";
-        joinButton.setAttribute("href", "auth.html");
-      }
+      authCtas.forEach((cta) => {
+        cta.hidden = false;
+      });
       // ensure Become a donor links are visible when not signed in
       document.querySelectorAll('a[href="becomeadonor.html"]').forEach((n) => {
         n.hidden = false;
@@ -422,7 +421,9 @@
     `;
 
     if (authNavLink) authNavLink.hidden = true;
-    if (authCta) authCta.hidden = true;
+    authCtas.forEach((cta) => {
+      cta.hidden = true;
+    });
 
     
 
@@ -591,7 +592,6 @@
 
   async function apiRequest(url, options = {}) {
     const response = await fetch(url, {
-      headers: { "Content-Type": "application/json" },
       ...options,
       headers: {
         "Content-Type": "application/json",
@@ -1145,7 +1145,7 @@
 
       menu.innerHTML = `${themeToggle.outerHTML}${menuLinks}`;
 
-      applyTheme(document.body.getAttribute('data-theme') || localStorage.getItem('lifelinkTheme') || 'light');
+      applyTheme(document.body.getAttribute('data-theme') || getSavedTheme());
 
       menu.style.background = 'rgba(17, 22, 29, 0.9)';
       menu.style.border = '1px solid rgba(255, 255, 255, 0.12)';

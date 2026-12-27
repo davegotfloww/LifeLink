@@ -1834,10 +1834,62 @@ footer {
   .pair-side.right {
     text-align: left;
   }
+  /* Mobile: replace the rotated pulse SVG with a flat link line between quotes */
   .pair-link {
-    transform: rotate(90deg);
-    justify-content: flex-start;
-    padding: 4px 0;
+    position: relative;
+    transform: none;
+    justify-content: center;
+    padding: 0;
+    width: 100%;
+    height: 20px;
+    margin: 4px 0;
+  }
+  .pair-link svg {
+    display: none;
+  }
+  .pair-link::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      rgba(230, 57, 70, 0),
+      var(--crimson) 35%,
+      var(--crimson) 65%,
+      rgba(230, 57, 70, 0)
+    );
+  }
+  .pair-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: var(--crimson);
+    box-shadow: 0 0 0 4px rgba(230, 57, 70, 0.18);
+    animation: pair-link-glow 2.6s ease-in-out infinite;
+  }
+  @keyframes pair-link-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.2);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(230, 57, 70, 0.05);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pair-link::after {
+      animation: none;
+    }
   }
   .compat-row {
     grid-template-columns: 1fr;
