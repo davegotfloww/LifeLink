@@ -20,10 +20,6 @@
     const css = `
       section[id], #top { scroll-margin-top: 100px; }
 
-      header.scrolled { box-shadow: 0 1px 0 var(--hair); }
-
-      .nav-links a.active::after { width: 100%; }
-
       @media (max-width: 900px) {
         .nav-links.open {
           display: flex !important;
@@ -101,6 +97,48 @@
       onScroll();
       window.addEventListener("scroll", onScroll, { passive: true });
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 1b. Luxury glass nav: CTA classes, active underline                  */
+  /* ------------------------------------------------------------------ */
+  function initGlassNav() {
+    const header = document.querySelector("header");
+    const nav = header?.querySelector("nav.wrap");
+    if (!header || !nav) return;
+
+    // Move the Login link from the centre list into the right-hand group.
+    const authLink = nav.querySelector('.nav-links a[href="auth.html"]');
+    const cta = nav.querySelector(".nav-cta");
+    if (authLink && cta) {
+      const login = document.createElement("a");
+      login.href = "auth.html";
+      login.className = "nav-login";
+      login.setAttribute("aria-label", authLink.textContent.trim());
+      login.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>' +
+        "<span>Login</span>";
+      cta.prepend(login);
+      authLink.closest("li")?.remove();
+    }
+
+    // Mark the CTAs: Request blood is the red button, the rest are glass.
+    nav.querySelectorAll(".nav-cta > a.btn:not(.home-btn)").forEach((btn) => {
+      const red = btn.textContent.trim().toLowerCase().includes("request blood");
+      btn.classList.toggle("nav-cta-red", red);
+      btn.classList.toggle("nav-cta-ghost", !red);
+    });
+
+    // Underline the link for the current page. Section links track on scroll.
+    const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    nav.querySelectorAll('.nav-links a[href]:not([href^="#"])').forEach((a) => {
+      const href = a.getAttribute("href").split("#")[0].split("/").pop().toLowerCase();
+      if (href === page) {
+        a.classList.add("active");
+        a.setAttribute("aria-current", "page");
+      }
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -329,11 +367,9 @@
     const islandLabel = page === "dashboard.html" ? "Edit profile" : "Open dashboard";
 
     const currentUser = getStoredSession();
-    const authNavLink = document.querySelector(
-      'header .nav-links a[href="auth.html"]',
-    );
+    const authNavLink = document.querySelector("header .nav-cta a.nav-login");
     const authCta = document.querySelector(
-      'header .nav-cta a[href="auth.html"]',
+      'header .nav-cta a[href="auth.html"]:not(.nav-login)',
     );
 
     const footerRequestLink = document.getElementById("footer-request-blood-link");
@@ -349,7 +385,7 @@
 
     if (!currentUser) {
       island.hidden = true;
-      if (authNavLink) authNavLink.parentElement.hidden = false;
+      if (authNavLink) authNavLink.hidden = false;
       if (authCta) authCta.hidden = false;
       const joinButton = ctaGroup.querySelector(".btn-solid");
       if (joinButton) {
@@ -385,7 +421,7 @@
       </a>
     `;
 
-    if (authNavLink) authNavLink.parentElement.hidden = true;
+    if (authNavLink) authNavLink.hidden = true;
     if (authCta) authCta.hidden = true;
 
     
@@ -1004,6 +1040,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     injectStyles();
     initNav();
+    initGlassNav();
     initHeaderHomeIcon();
     initThemeToggle();
     initActiveLinkTracking();
@@ -1123,8 +1160,8 @@
         link.style.borderRadius = '12px';
 
         link.addEventListener('mouseenter', () => {
-          link.style.background = 'linear-gradient(180deg, rgba(168,25,42,0.92), rgba(107,15,29,0.94))';
-          link.style.borderColor = '#a8192a';
+          link.style.background = 'linear-gradient(180deg, rgba(230,57,70,0.92), rgba(196,32,47,0.94))';
+          link.style.borderColor = '#E63946';
           link.style.color = '#fff7f4';
         });
 
